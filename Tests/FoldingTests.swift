@@ -1,7 +1,9 @@
 import Foundation
+import ServiceManagement
 
 @main
 struct FoldingTests {
+    @MainActor
     static func main() throws {
         var checks = 0
         func expect(_ value: Bool, _ reason: String, line: UInt = #line) {
@@ -90,6 +92,94 @@ struct FoldingTests {
         expect(Set(payload.keys) == ["shortcuts", "hover", "delay"], "No application lists")
         defaults.set(Data(), forKey: "behavior.v3")
         expect(Preferences.load(defaults).hover == 0, "Recover invalid preferences")
+
+        do {
+            let fake = FakeLoginItemService()
+            let login = LaunchAtLogin(service: fake)
+            expect(!login.isRegistered && !login.requiresApproval, "Login item starts off")
+            expect(login.toggle() == .enabled && fake.registerCalls == 1 && fake.unregisterCalls == 0,
+                   "Turn login item on")
+            expect(login.isRegistered && !login.requiresApproval, "Reflect enabled login item")
+            expect(login.toggle() == .disabled && fake.unregisterCalls == 1 && !login.isRegistered,
+                   "Turn login item off")
+
+            fake.status = .requiresApproval
+            login.refresh()
+            expect(login.isRegistered && login.requiresApproval, "Expose login item needing approval")
+            login.openSystemSettings()
+            expect(fake.openSettingsCalls == 1, "Open login-item settings")
+            expect(login.toggle() == .disabled && fake.unregisterCalls == 2 && !login.isRegistered,
+                   "Remove a pending login item")
+
+            let pending = FakeLoginItemService()
+            pending.resultAfterRegister = .requiresApproval
+            let approval = LaunchAtLogin(service: pending)
+            expect(approval.toggle() == .requiresApproval && approval.requiresApproval,
+                   "Report approval required after registering")
+
+            let firstLaunch = FakeLoginItemService(status: .notFound)
+            let newlyInstalled = LaunchAtLogin(service: firstLaunch)
+            expect(firstLaunch.status == .notFound && !newlyInstalled.isRegistered,
+                   "Treat an unknown login item as off")
+            expect(newlyInstalled.toggle() == .enabled && firstLaunch.registerCalls == 1,
+                   "Register a newly installed app")
+
+            let ignored = FakeLoginItemService(status: .notFound)
+            ignored.resultAfterRegister = .notFound
+            let noEffect = LaunchAtLogin(service: ignored)
+            if case .failed(let message) = noEffect.toggle() {
+                expect(!message.isEmpty && !noEffect.isRegistered, "Reject a registration with no status change")
+            } else {
+                expect(false, "Report a registration that did not change system state")
+            }
+
+            let rejecting = FakeLoginItemService()
+            rejecting.registerError = NSError(domain: "FoldBarTests", code: 1,
+                                               userInfo: [NSLocalizedDescriptionKey: "注册被拒绝"])
+            let failed = LaunchAtLogin(service: rejecting)
+            expect(failed.toggle() == .failed("注册被拒绝") && !failed.isRegistered,
+                   "Preserve the actual registration error")
+
+            let stuck = FakeLoginItemService(status: .enabled)
+            stuck.unregisterError = NSError(domain: "FoldBarTests", code: 2,
+                                             userInfo: [NSLocalizedDescriptionKey: "注销失败"])
+            let enabled = LaunchAtLogin(service: stuck)
+            expect(enabled.toggle() == .failed("注销失败") && enabled.isRegistered,
+                   "Keep the enabled state when unregistering fails")
+        }
+
         print("FoldBar: \(checks) checks passed")
+    }
+}
+
+@MainActor
+final class FakeLoginItemService: LoginItemService {
+    var status: SMAppService.Status
+    var resultAfterRegister: SMAppService.Status = .enabled
+    var resultAfterUnregister: SMAppService.Status = .notRegistered
+    var registerError: Error?
+    var unregisterError: Error?
+    private(set) var registerCalls = 0
+    private(set) var unregisterCalls = 0
+    private(set) var openSettingsCalls = 0
+
+    init(status: SMAppService.Status = .notRegistered) {
+        self.status = status
+    }
+
+    func register() throws {
+        registerCalls += 1
+        if let registerError { throw registerError }
+        status = resultAfterRegister
+    }
+
+    func unregister() throws {
+        unregisterCalls += 1
+        if let unregisterError { throw unregisterError }
+        status = resultAfterUnregister
+    }
+
+    func openSystemSettings() {
+        openSettingsCalls += 1
     }
 }

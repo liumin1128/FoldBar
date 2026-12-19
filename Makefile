@@ -1,6 +1,7 @@
 APP = dist/FoldBar.app
 BIN = $(APP)/Contents/MacOS/FoldBar
 SRC = $(wildcard Sources/*.swift)
+TEST_SRC = Sources/Folding.swift Sources/LaunchAtLogin.swift Tests/FoldingTests.swift
 FLAGS = -swift-version 6 -target arm64-apple-macosx27.0
 VERSION := $(shell /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)
 ZIP = dist/FoldBar-$(VERSION)-macOS-arm64.zip
@@ -26,7 +27,7 @@ $(BIN): $(SRC) Resources/Info.plist .build/FoldBar.icns Makefile
 	codesign --verify --strict $(APP)
 
 test: | .build
-	xcrun swiftc $(FLAGS) Sources/Folding.swift Tests/FoldingTests.swift -o .build/FoldingTests
+	xcrun swiftc $(FLAGS) $(TEST_SRC) -o .build/FoldingTests
 	.build/FoldingTests
 
 install: all

@@ -27,7 +27,7 @@ FoldBar 是一个中文 macOS 菜单栏整理工具：按住 **⌘ Command** 拖
 
 ## 预览
 
-下图为 FoldBar 0.4.0 在 macOS 27.3 上运行时的菜单栏截屏。截图仅保留菜单栏右侧区域，放大 2 倍后用细框标出了 FoldBar 箭头。
+下图为 FoldBar 在 macOS 27.3 上运行时的菜单栏截屏。截图仅保留菜单栏右侧区域，放大 2 倍后用细框标出了 FoldBar 箭头。
 
 <p align="center">
   <img src="docs/images/screenshot-expanded.png" width="1120" alt="FoldBar 展开状态：箭头左侧的菜单栏图标原位显示，右侧图标常驻">
@@ -46,6 +46,7 @@ FoldBar 是一个中文 macOS 菜单栏整理工具：按住 **⌘ Command** 拖
 - **原位收起，不重排图标。** 箭头左侧自动收起，右侧始终常驻；不改变菜单栏项宽度，也不修改 macOS 保存的图标顺序。
 - **原生交互，随手可用。** 指针进入菜单栏即展开，离开后默认 0.75 秒收起；拖动图标时暂停自动收放。
 - **可调延迟与快捷键。** 右键菜单可调整悬停和移开的延迟、开关 `⌥⌘,` 切换快捷键，或退出 FoldBar。
+- **登录时自动启动。** 右键菜单可随时开启或关闭系统登录项，由 macOS 管理，不安装 LaunchAgent 或额外助手。
 - **轻量且克制。** Swift 6 + AppKit，无第三方依赖；不需要辅助功能或屏幕录制权限，不联网，偏好仅保存在本机。
 - **关注边界情况。** 适配多显示器、摄像头缺口和自动隐藏的菜单栏，并在系统不支持原位遮挡时保持图标可见。
 
@@ -53,7 +54,7 @@ FoldBar 是一个中文 macOS 菜单栏整理工具：按住 **⌘ Command** 拖
 
 要求 **Apple 芯片（arm64）** 和 **macOS 27.0 或更高版本**。开发和验证环境为 macOS 27.3（Apple M5 Pro）。
 
-**[下载 FoldBar 0.4.0](https://github.com/liumin1128/FoldBar/releases/download/v0.4.0/FoldBar-0.4.0-macOS-arm64.zip)** · [SHA-256 校验文件](https://github.com/liumin1128/FoldBar/releases/download/v0.4.0/SHA256SUMS.txt)
+**[下载 FoldBar 0.5.0](https://github.com/liumin1128/FoldBar/releases/download/v0.5.0/FoldBar-0.5.0-macOS-arm64.zip)** · [SHA-256 校验文件](https://github.com/liumin1128/FoldBar/releases/download/v0.5.0/SHA256SUMS.txt)
 
 1. 下载 ZIP 并解压，得到 `FoldBar.app`。
 2. 将 `FoldBar.app` 拖到“应用程序”文件夹。
@@ -73,8 +74,14 @@ FoldBar 是一个中文 macOS 菜单栏整理工具：按住 **⌘ Command** 拖
 | --- | --- |
 | 指针进入 / 离开菜单栏 | 默认立即展开 / 0.75 秒后收起；拖动时暂停自动收放 |
 | 单击箭头或按 `⌥⌘,` | 手动切换。单击收起后，移出菜单栏再移入即可展开 |
-| 右键单击箭头 | 调整“悬停展开延迟”（立即、0.15、0.25、0.5 秒）和“移开收起延迟”（立即、0.5、0.75、1、2、3、5 秒）；开关快捷键；退出 |
+| 右键单击箭头 | 调整“悬停展开延迟”（立即、0.15、0.25、0.5 秒）和“移开收起延迟”（立即、0.5、0.75、1、2、3、5 秒）；开关“登录时自动启动”和快捷键；退出 |
 | 退出 FoldBar | 立即移除遮挡、显示原有图标，保留系统排列 |
+
+### 登录时自动启动
+
+右键单击菜单栏箭头，选择 **“登录时自动启动”**。勾选表示 FoldBar 已注册为系统登录项；再次选择即可取消，当前运行不受影响，只会在下次登录时不再自动启动。
+
+该功能使用 macOS 自带的 `SMAppService.mainApp`，不会安装 LaunchAgent 或额外助手。若菜单中出现 **“需要批准 · 打开登录项设置…”**，说明登录项已注册但被系统暂停；选择该项（或前往 **系统设置 → 通用 → 登录项与扩展**）允许 FoldBar 即可。若注册或注销失败，FoldBar 会弹窗显示系统返回的错误。
 
 ## 工作方式和限制
 
@@ -82,6 +89,7 @@ FoldBar 是一个中文 macOS 菜单栏整理工具：按住 **⌘ Command** 拖
 - **遮挡边界。** 遮挡范围从屏幕中线延伸到箭头左缘；有摄像头缺口的屏幕以右侧菜单栏区域为界。跨过中线的图标可能仍会露出，特别长的应用菜单也可能暂时被遮住；指针进入菜单栏即可查看。
 - **系统自动隐藏。** 系统自动隐藏菜单栏时，FoldBar 会撤掉遮挡，避免盖住窗口内容。
 - **隐私。** 展开和收起无需辅助功能或屏幕录制权限。为避免打断已打开的菜单，FoldBar 只读取窗口的层级元数据，不读取屏幕图像，不模拟鼠标拖动，也不联网。图标顺序由 macOS 保存，延迟和快捷键偏好保存在本机。
+- **登录项。** “登录时自动启动”由 macOS 的 ServiceManagement 框架管理并保存开关状态，每次打开右键菜单都会读取最新状态；不额外保存可能过期的偏好。
 - **兼容性。** 已在 Apple 芯片的 macOS 27.3 上验证，构建目标为 macOS 27.0、arm64。原位收起使用非公开的 Core Animation 背景图层和滤镜，系统升级可能影响兼容性；检测到接口不可用时，FoldBar 会保持图标可见。
 
 ## 从源代码构建
@@ -90,7 +98,7 @@ FoldBar 是一个中文 macOS 菜单栏整理工具：按住 **⌘ Command** 拖
 
 ```sh
 make          # 构建 dist/FoldBar.app
-make test     # 运行 41 项逻辑检查
+make test     # 运行 54 项逻辑检查
 make release  # 运行测试、构建应用，并生成带版本号的 ZIP 和 SHA256SUMS.txt
 make install  # 复制到 /Applications/FoldBar.app；已有安装时不会覆盖
 make run      # 启动安装版本，未安装时先执行安装
@@ -104,13 +112,14 @@ make clean    # 清除 .build/ 和 dist/
 ```text
 Sources/
   FoldBarApp.swift    应用入口、右键菜单与偏好切换逻辑
+  LaunchAtLogin.swift 登录项开关、状态同步与系统设置入口
   Divider.swift       菜单栏箭头的状态与遮挡刷新
   BarCover.swift      原位遮挡面板与系统合成层
   Interactions.swift  悬停、拖动保护与定时器
   Folding.swift       边界计算、悬停状态机、偏好持久化
   ToggleShortcut.swift 全局快捷键
 Tests/
-  FoldingTests.swift  41 项逻辑检查
+  FoldingTests.swift  54 项逻辑检查
 Tools/
   DrawIcon.swift      生成多尺寸图标
 Resources/

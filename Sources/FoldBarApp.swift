@@ -14,6 +14,7 @@ final class FoldBarApp: NSObject, NSApplicationDelegate {
     private lazy var divider = BarDivider(target: self, action: #selector(click))
     private lazy var interactions = Interactions(divider: divider)
     private lazy var shortcut = ToggleShortcut { [weak self] in self?.toggle() }
+    private lazy var launchAtLogin = LaunchAtLogin()
     private var shortcutUnavailable = false
     private var started = false
 
@@ -106,6 +107,12 @@ final class FoldBarApp: NSObject, NSApplicationDelegate {
                 values: [0, 0.15, 0.25, 0.5], action: #selector(changeHover))
         options("移开收起延迟", current: interactions.preferences.delay,
                 values: [0, 0.5, 0.75, 1, 2, 3, 5], action: #selector(changeDelay))
+        launchAtLogin.refresh()
+        let startup = add("登录时自动启动", #selector(toggleLaunchAtLogin))
+        startup.state = launchAtLogin.isRegistered ? .on : .off
+        if launchAtLogin.requiresApproval {
+            add("需要批准 · 打开登录项设置…", #selector(openLoginItemsSettings))
+        }
         add("切换快捷键　⌥⌘,", #selector(changeKeys)).state = interactions.preferences.shortcuts ? .on : .off
         if shortcutUnavailable { add("⌥⌘, 已被占用", nil) }
         menu.addItem(.separator())
@@ -130,6 +137,35 @@ final class FoldBarApp: NSObject, NSApplicationDelegate {
         interactions.preferences.shortcuts.toggle()
         interactions.preferences.save()
         configureKeys()
+    }
+
+    @objc private func toggleLaunchAtLogin() {
+        switch launchAtLogin.toggle() {
+        case .enabled, .disabled:
+            break
+        case .requiresApproval:
+            NSApp.activate()
+            let alert = NSAlert()
+            alert.messageText = "需要允许登录项"
+            alert.informativeText = "FoldBar 已加入登录项，但尚未获准在登录时启动。请在“系统设置 → 通用 → 登录项与扩展”中允许 FoldBar。"
+            alert.addButton(withTitle: "打开登录项设置")
+            alert.addButton(withTitle: "稍后")
+            if alert.runModal() == .alertFirstButtonReturn {
+                launchAtLogin.openSystemSettings()
+            }
+        case .failed(let message):
+            NSApp.activate()
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = "无法更新登录时自动启动"
+            alert.informativeText = message
+            alert.addButton(withTitle: "好")
+            alert.runModal()
+        }
+    }
+
+    @objc private func openLoginItemsSettings() {
+        launchAtLogin.openSystemSettings()
     }
 
     private func configureKeys() {
