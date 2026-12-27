@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/liumin1128/FoldBar/releases/download/v0.5.0/FoldBar-0.5.0-macOS-arm64.zip">下载 FoldBar 0.5.0（ZIP）</a></strong> ·
+  <strong><a href="https://github.com/liumin1128/FoldBar/releases/download/v0.5.1/FoldBar-0.5.1-macOS-arm64.zip">下载 FoldBar 0.5.1（ZIP）</a></strong> ·
   <a href="https://github.com/liumin1128/FoldBar/releases/latest">最新发布</a> ·
   <a href="#下载安装">安装说明</a> ·
   <a href="#从源代码构建">源码构建</a>
@@ -17,7 +17,7 @@
 
 适用于 **Apple 芯片（arm64）** 和 **macOS 27.0 或更高版本**。已在 macOS 27.3 上验证。
 
-1. [下载 FoldBar 0.5.0](https://github.com/liumin1128/FoldBar/releases/download/v0.5.0/FoldBar-0.5.0-macOS-arm64.zip)，解压得到 `FoldBar.app`。
+1. [下载 FoldBar 0.5.1](https://github.com/liumin1128/FoldBar/releases/download/v0.5.1/FoldBar-0.5.1-macOS-arm64.zip)，解压得到 `FoldBar.app`。
 2. 将应用拖入“应用程序”文件夹。升级前先退出旧版。
 3. 打开 FoldBar。菜单栏出现箭头后，即可按住 ⌘ 拖动图标。
 
@@ -27,13 +27,13 @@
 <details>
 <summary>验证下载的 ZIP</summary>
 
-把 [SHA256SUMS.txt](https://github.com/liumin1128/FoldBar/releases/download/v0.5.0/SHA256SUMS.txt) 和原始 ZIP 放在同一个文件夹，在该目录执行以下命令。
+把 [SHA256SUMS.txt](https://github.com/liumin1128/FoldBar/releases/download/v0.5.1/SHA256SUMS.txt) 和原始 ZIP 放在同一个文件夹，在该目录执行以下命令。
 
 ```sh
 shasum -a 256 -c SHA256SUMS.txt
 ```
 
-看到 `FoldBar-0.5.0-macOS-arm64.zip: OK` 表示文件与发布包一致。
+看到 `FoldBar-0.5.1-macOS-arm64.zip: OK` 表示文件与发布包一致。
 
 </details>
 
@@ -57,7 +57,7 @@ FoldBar 使用 macOS 的 `SMAppService.mainApp`，无需额外助手或 LaunchAg
 ## 工作方式和限制
 
 - **图标保留原位。** FoldBar 用菜单栏背景遮住左侧图标。展开时直接撤掉遮挡，图标不会飞入或回弹。收起的图标仍占用布局空间，macOS 放入溢出区的项目仍可能需要从系统入口打开。
-- **遮挡范围。** 默认从屏幕中线延伸到箭头左缘。有摄像头缺口的屏幕以右侧菜单栏区域为界。跨过中线的图标可能仍会露出，特别长的应用菜单也可能暂时被遮住。移入菜单栏即可查看。
+- **遮挡范围。** 从 0.5.1 起，无缺口屏幕宽度不足 1920 点时，FoldBar 从右侧算起为状态图标预留最多 960 点，并为左侧应用菜单保留至少 352 点。更宽的屏幕仍以中线为界，有摄像头缺口的屏幕以缺口右侧为界。遮挡只延伸到箭头左缘。图标特别多时，最左侧的图标仍可能露出。特别长的应用菜单也可能被部分遮住，移入菜单栏即可查看。
 - **系统布局。** 系统自动隐藏菜单栏时，FoldBar 撤掉遮挡，避免盖住窗口内容。手动拖动图标跨过分界、右侧图标数量或宽度变化时，macOS 会重新安排位置。
 - **隐私。** 无需辅助功能或屏幕录制权限。为避免在操作菜单时收起图标，FoldBar 检查窗口层级。应用不读取屏幕图像，不模拟拖动，也不联网。偏好保存在本机。
 - **兼容性。** 原位遮挡使用非公开的 Core Animation 背景图层和滤镜。系统升级可能影响兼容性，检测到接口不可用时，FoldBar 会让图标保持可见。
@@ -68,7 +68,7 @@ FoldBar 使用 macOS 的 `SMAppService.mainApp`，无需额外助手或 LaunchAg
 
 ```sh
 make          # 构建 dist/FoldBar.app
-make test     # 运行 54 项逻辑检查
+make test     # 运行逻辑检查
 make release  # 测试、构建、打包并生成 SHA256SUMS.txt
 make install  # 复制到 /Applications/FoldBar.app，已有安装时不会覆盖
 make run      # 启动安装版，未安装时先执行安装

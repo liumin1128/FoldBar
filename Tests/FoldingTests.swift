@@ -31,10 +31,31 @@ struct FoldingTests {
         expect(area?.maxX == 2928, "Leave the entire arrow and pinned items alone")
         expect(cover(inset: 550)?.maxX == 2890, "Follow system changes on the right")
         expect(cover(inset: 0) == nil, "Do not cover an unidentified bar")
-        expect(cover(inset: 1800) == nil, "Never cover the left half")
+        expect(cover(inset: 1800) == nil, "Keep the left half clear on wide displays")
         expect(cover(inset: 512, height: 0) == nil, "No zero sized views")
         expect(cover(inset: 512, visibleFrame: screen) == nil, "No panel over an auto-hidden bar")
         expect(cover(inset: 512, height: 43) == nil, "Never extend into another app")
+
+        func compactCover(width: CGFloat, origin: CGFloat = 0, inset: CGFloat = 465) -> CGRect? {
+            let display = CGRect(x: origin, y: 0, width: width, height: 900)
+            let work = CGRect(x: origin, y: 90, width: width, height: 779)
+            return Boundary.cover(screen: display, visible: work, rightArea: nil, height: 30, inset: inset)
+        }
+        // A 1440 pt display with status items starting at x=512 and the divider at x=975.
+        let compact = compactCover(width: 1440)
+        expect(compact?.contains(CGRect(x: 512, y: 870, width: 463, height: 30)) == true,
+               "Fold the entire group even when it crosses the screen midpoint")
+        expect(compact?.maxX == 975, "Keep the arrow and pinned items visible on a compact display")
+        expect(compactCover(width: 1440, inset: 240)?.minX == compact?.minX,
+               "Moving the arrow right must not uncover the first icon")
+        expect(compactCover(width: 1280, origin: -1280) == CGRect(x: -928, y: 870, width: 463, height: 30),
+               "Measure the protected menu area from the secondary display's own origin")
+        expect(compactCover(width: 1024, inset: 540)?.minX == 352,
+               "Fold even when the arrow itself is left of center")
+        expect(compactCover(width: 1024, inset: 672) == nil, "Stop before the application menu region")
+        expect(compactCover(width: 640, inset: 300) == nil, "Do not shrink the menu reserve on tiny screens")
+        expect(compactCover(width: 1920)?.minX == 960, "Preserve the midpoint on wide displays")
+
         let second = CGRect(x: -1440, y: -30, width: 1440, height: 900)
         let right = CGRect(x: -620, y: 833, width: 620, height: 37)
         let space = CGRect(x: -1440, y: -30, width: 1440, height: 863)

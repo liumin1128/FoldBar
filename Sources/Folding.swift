@@ -2,6 +2,12 @@ import CoreGraphics
 import Foundation
 
 enum Boundary {
+    // Status items keep their point widths as display resolution changes.
+    // Budget for the same group as on a 1920 pt bar, including pinned items.
+    private static let preferredStatusWidth: CGFloat = 960
+    // Leave space for the application menus even on very narrow displays.
+    private static let minimumMenuWidth: CGFloat = 352
+
     static func savedSlot(_ frames: [CGRect], previous: Int) -> Int? {
         guard frames.count == 4, frames.allSatisfy({ $0.width > 0 && $0.width < 80 }),
               Set(frames.map(\.minX)).count == frames.count else { return nil }
@@ -13,7 +19,10 @@ enum Boundary {
                       height: CGFloat, inset: CGFloat) -> CGRect? {
         let reserved = screen.maxY - visible.maxY
         guard height > 0, reserved >= height - 1, inset > 0 else { return nil }
-        let left = rightArea?.minX ?? screen.midX
+        // Anchor the left edge to the display so dragging the divider
+        // never reveals icons at the other end of the group.
+        let statusWidth = max(screen.width / 2, preferredStatusWidth)
+        let left = rightArea?.minX ?? max(screen.minX + minimumMenuWidth, screen.maxX - statusWidth)
         let right = screen.maxX - inset
         let barHeight = max(height, rightArea?.height ?? 0)
         guard right > left, reserved >= barHeight - 1 else { return nil }
